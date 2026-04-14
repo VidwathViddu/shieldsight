@@ -11,6 +11,7 @@ node_modules
 dist
 dist-ssr
 *.local
+<<<<<<< HEAD
 .env
 server/.env
 *.env
@@ -20,6 +21,10 @@ server/.env
 .vscode/*
 !.vscode/extensions.json
 .idea
+=======
+.vscode
+.env
+>>>>>>> 33861e6f4ea964ea5b5eddebff122354504a4d8a
 .DS_Store
 *.suo
 *.ntvs*
