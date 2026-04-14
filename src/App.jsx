@@ -44,6 +44,7 @@ export default function ShieldSight() {
   const [loadingId, setLoadingId] = useState(null);
   const [pulse, setPulse] = useState(false);
   const [activeTab, setActiveTab] = useState("overview");
+  const [nextRetryAt, setNextRetryAt] = useState(0);
 
   useEffect(() => {
     const interval = setInterval(() => setPulse((p) => !p), 2000);
@@ -54,9 +55,18 @@ export default function ShieldSight() {
 
 
   const explainThreat = async (alert) => {
+    if (Date.now() < nextRetryAt) {
+      setAlertList((prev) => prev.map((a) => (
+        a.id === alert.id
+          ? { ...a, explanation: "Rate limit hit. Wait a few seconds, then try again." }
+          : a
+      )));
+      return;
+    }
+
     setLoadingId(alert.id);
     try {
-      const response = await fetch("https://api.anthropic.com/v1/messages", {
+      const response = await fetch("http://localhost:3001/anthropic", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -70,10 +80,30 @@ Asset: ${alert.asset}, Type: ${alert.type}, Status: ${alert.status}, Severity: $
         }),
       });
       const data = await response.json();
-      const explanation = data.content?.[0]?.text || "Unable to generate explanation.";
+      if (!response.ok) {
+        if (response.status === 429) {
+          setNextRetryAt(Date.now() + 15000);
+        }
+
+        const details = data.details?.message;
+        let message = data.error || details || "Unable to generate explanation.";
+
+        if (response.status === 429) {
+          if (details?.includes("limit: 0")) {
+            message = "Gemini quota is 0 for this key/project right now. Create a new key/project or enable billing in Google AI Studio.";
+          } else {
+            message = details || data.error || "Gemini rate limit hit. Please wait and try again.";
+          }
+        }
+
+        throw new Error(message);
+      }
+
+      const explanation = data.candidates?.[0]?.content?.parts?.[0]?.text || "Unable to generate explanation.";
       setAlertList((prev) => prev.map((a) => a.id === alert.id ? { ...a, explanation } : a));
-    } catch {
-      setAlertList((prev) => prev.map((a) => a.id === alert.id ? { ...a, explanation: "Failed to fetch explanation." } : a));
+    } catch (error) {
+      const message = error.message || "Failed to fetch explanation.";
+      setAlertList((prev) => prev.map((a) => a.id === alert.id ? { ...a, explanation: message } : a));
     } finally {
       setLoadingId(null);
     }
