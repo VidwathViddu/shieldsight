@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import Upload from "./Upload";
 import Login from "./Login";
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 
@@ -199,6 +200,7 @@ Asset: ${alert.asset}, Type: ${alert.type}, Status: ${alert.status}, Severity: $
             })}
           </div>
         </div>
+        {activeTab === "assets" && <Upload />}
       </main>
     </div>
   );
