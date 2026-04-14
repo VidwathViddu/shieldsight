@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import Login from "./Login";
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 
 const threatData = [
@@ -37,6 +38,7 @@ const statCards = [
 ];
 
 export default function ShieldSight() {
+  const [loggedIn, setLoggedIn] = useState(false);
   const [alertList, setAlertList] = useState(alerts);
   const [loadingId, setLoadingId] = useState(null);
   const [pulse, setPulse] = useState(false);
@@ -46,6 +48,9 @@ export default function ShieldSight() {
     const interval = setInterval(() => setPulse((p) => !p), 2000);
     return () => clearInterval(interval);
   }, []);
+
+  if (!loggedIn) return <Login onLogin={() => setLoggedIn(true)} />;
+
 
   const explainThreat = async (alert) => {
     setLoadingId(alert.id);
